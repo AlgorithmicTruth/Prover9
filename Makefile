@@ -40,9 +40,14 @@ test4:
 	@bin/prover9 -f tptp.examples/PUZ001-1.p < /dev/null 2>&1 | grep "SZS status"
 	@echo "---- PUZ001+1 (FOF) ----"
 	@bin/prover9 -f tptp.examples/PUZ001+1.p < /dev/null 2>&1 | grep "SZS status"
+	@echo "---- ladr_to_tptp: predicate <= in FOF ----"
+	@bin/ladr_to_tptp < prover9.examples/partial_order_le.in 2>/dev/null | \
+	  grep -E 'tptp0\(A,A\)|tptp0\(X0,X1\)|tptp0\(a,b\)' | wc -l | \
+	  grep -q '^ *3$$' && echo "PASS: <= remapped in CNF and FOF" || \
+	  (echo "FAIL: predicate <= not remapped in FOF"; exit 1)
 	@echo ""
-	@echo "**** Expected: Unsatisfiable, Theorem ****"
-	@echo "**** If both match, TPTP mode is okay. ****"
+	@echo "**** Expected: Unsatisfiable, Theorem, PASS ****"
+	@echo "**** If all match, TPTP mode is okay. ****"
 	@echo "**** Next try 'make test5'. ****"
 	@echo ""
 
