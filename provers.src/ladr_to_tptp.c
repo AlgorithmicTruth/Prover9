@@ -73,7 +73,7 @@ int main(int argc, char **argv)
 
   map = map_for_bad_tptp_syms(fp_syms, quote_bad_tptp_syms);
 
-  /* Replace the bad symbols. */
+  /* Replace the bad symbols, then rewrite LADR "<-" to TPTP "<=". */
 
   if (map != NULL) {
     I2list b;
@@ -87,13 +87,13 @@ int main(int argc, char **argv)
 	     sn_to_str(b->i),
 	     sn_to_str(b->j));
     printf("\n");
-    for (p = all; p; p = p->next) {
-      Term t = p->v;
-      ARG(t,2) = replace_bad_tptp_syms_form(ARG(t,2), 
-				  str_ident(sn_to_str(SYMNUM(t)),"cnf"),
-				  map);
-						      
-    }
+  }
+  for (p = all; p; p = p->next) {
+    Term t = p->v;
+    BOOL clausal = str_ident(sn_to_str(SYMNUM(t)), "cnf");
+    if (map != NULL)
+      ARG(t,2) = replace_bad_tptp_syms_form(ARG(t,2), clausal, map);
+    ARG(t,2) = tptp_impby_to_le(ARG(t,2), clausal);
   }
 
   /* Change settings for TPTP output. */

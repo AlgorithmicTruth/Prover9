@@ -1,0 +1,12 @@
+% Minimal partial-order theory: binary relation <= as a predicate.
+% Used to check that ladr_to_tptp remaps <= in both CNF and FOF.
+
+formulas(assumptions).
+x <= x.
+x <= y & y <= x -> x = y.
+x <= y & y <= z -> x <= z.
+end_of_list.
+
+formulas(goals).
+a <= b.
+end_of_list.

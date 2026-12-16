@@ -518,11 +518,13 @@ Term ladr_term_to_tptp_term(Term t)
     return t2;
   }
   else if (is_term(t, impby_sym(), 2)) {
-    Term a0 = ladr_term_to_tptp_term(ARG(t,0));
-    Term a1 = ladr_term_to_tptp_term(ARG(t,1));
-    Term t2 = build_binary_term_safe("<=", a0, a1);
-    free_term(t);
-    return t2;
+    /* Keep LADR "<-" through bad-symbol repair. TPTP reverse implication
+       also prints as "<=", which collides with a user predicate "<=", so
+       tptp_impby_to_le() rewrites "<-" to "<=" only after remapping.
+     */
+    ARG(t,0) = ladr_term_to_tptp_term(ARG(t,0));
+    ARG(t,1) = ladr_term_to_tptp_term(ARG(t,1));
+    return t;
   }
   else if (is_term(t, iff_sym(), 2)) {
     Term a0 = ladr_term_to_tptp_term(ARG(t,0));
@@ -638,7 +640,7 @@ Ilist syms_in_form(Term t, BOOL clausal)
     else if (is_term(t,  "|", 2) ||
 	     is_term(t,  "&", 2) ||
 	     is_term(t, "=>", 2) ||
-	     is_term(t, "<=", 2) ||
+	     is_term(t, impby_sym(), 2) ||
 	     is_term(t, "<=>", 2)) {
       Ilist a = syms_in_form(ARG(t,0), FALSE);
       Ilist b = syms_in_form(ARG(t,1), FALSE);
@@ -838,7 +840,7 @@ Term replace_bad_tptp_syms_form(Term t, BOOL clausal, I2list map)
   else if (!clausal && (is_term(t, "|", 2) ||
 			is_term(t, "&", 2) ||
 			is_term(t, "=>", 2) ||
-			is_term(t, "<=", 2) ||
+			is_term(t, impby_sym(), 2) ||
 			is_term(t, "<=>", 2))) {
     ARG(t,0) = replace_bad_tptp_syms_form(ARG(t,0), FALSE, map);
     ARG(t,1) = replace_bad_tptp_syms_form(ARG(t,1), FALSE, map);
@@ -855,5 +857,52 @@ Term replace_bad_tptp_syms_form(Term t, BOOL clausal, I2list map)
   else
     return replace_bad_syms_term(t, map);
 }  /* replace_bad_tptp_syms_form */
+
+/*************
+ *
+ *   tptp_impby_to_le()
+ *
+ *************/
+
+/* DOCUMENTATION
+After bad-symbol remapping, rewrite remaining LADR reverse-implication
+connectives ("<-") to the TPTP connective "<=".  User predicates named
+"<=" have already been renamed (e.g. to tptp0), so this is unambiguous.
+*/
+
+/* PUBLIC */
+Term tptp_impby_to_le(Term t, BOOL clausal)
+{
+  if (is_term(t, "~", 1)) {
+    ARG(t,0) = tptp_impby_to_le(ARG(t,0), clausal);
+    return t;
+  }
+  else if (clausal && is_term(t, "|", 2)) {
+    ARG(t,0) = tptp_impby_to_le(ARG(t,0), TRUE);
+    ARG(t,1) = tptp_impby_to_le(ARG(t,1), TRUE);
+    return t;
+  }
+  else if (!clausal && is_term(t, impby_sym(), 2)) {
+    Term a0 = tptp_impby_to_le(ARG(t,0), FALSE);
+    Term a1 = tptp_impby_to_le(ARG(t,1), FALSE);
+    Term t2 = build_binary_term_safe("<=", a0, a1);
+    free_term(t);  /* shallow */
+    return t2;
+  }
+  else if (!clausal && (is_term(t, "|", 2) ||
+			is_term(t, "&", 2) ||
+			is_term(t, "=>", 2) ||
+			is_term(t, "<=>", 2))) {
+    ARG(t,0) = tptp_impby_to_le(ARG(t,0), FALSE);
+    ARG(t,1) = tptp_impby_to_le(ARG(t,1), FALSE);
+    return t;
+  }
+  else if (!clausal && is_term(t, ":", 2)) {
+    ARG(t,1) = tptp_impby_to_le(ARG(t,1), FALSE);
+    return t;
+  }
+  else
+    return t;
+}  /* tptp_impby_to_le */
 
 
